@@ -21,6 +21,9 @@ if 'how' in which:
     p=new(n=40);p.evaluate("()=>{const f=__G.flock;f.list.forEach((c,i)=>{c.x=-3+(i%8)*.75;c.z=-1.4+(i>>3)*.75;c.st='';c.act='stand';c.at=9});f.sweep(-3,1,1,-.35,6.5);for(let i=0;i<22;i++)f.step(1/40)}");cam(p,.7,.1,8.5,.7);save(p,'img/sweep.jpg')
     p=new(n=40);p.evaluate("()=>{const f=__G.flock;f.list.forEach((c,i)=>{const r=.75+Math.floor(i/10)*.72,a=i*.628+Math.floor(i/10)*.3;c.x=Math.cos(a)*r*1.25;c.z=Math.sin(a)*r;c.yaw=0;c.st='';c.act='stand';c.at=9;c.wait=0;c.stare=9});for(let i=0;i<20;i++)f.step(1/40);f.tap(0,0);for(let i=0;i<17;i++)f.step(1/40)}");cam(p,0,.1,7.6,.62);save(p,'img/tap.jpg')
     p=new(n=100);p.evaluate("()=>{const f=__G.flock;f.list.length=70;f.preset('heart');for(let i=0;i<260&&!(f.last.lst===2&&f.last.tripd&&f.last.st===''&&Math.hypot(f.last.x-f.last.qx,f.last.z-f.last.qz)<3.1);i++)f.step(1/40);f.last.x=3.4;f.last.z=1.3;f.last.p.phase=1;f.step(1/200);__G.draw()}");cam(p,.35,.1,12,1.08);save(p,'img/shape.jpg')
+if 'how' in which:
+    p=new(n=40);p.evaluate("()=>{const f=__G.flock;f.list.length=34;for(let i=0;i<120;i++)f.step(1/40)}");cam(p,0,0,9.5,.3,.95);save(p,'img/cam.jpg')
+    p=new(n=40);p.evaluate("()=>{const f=__G.flock;f.list.length=14;f.list.forEach((c,i)=>{c.x=i?(i%2?-1:1)*(1+i*.15):0;c.z=i?-1.2-(i%5)*.4:.2;c.y=0;c.st='';c.act='stand';c.at=99});for(let i=0;i<10;i++){f.list[0].pet=.3;f.step(1/40)}const c=f.list[0];c.x=0;c.z=.2;c.yaw=.35;for(let i=0;i<5;i++)__G.fx.add('heart',c);for(let i=0;i<14;i++){c.pet=.3;f.step(1/40);__G.fx.step(1/40)}}");cam(p,0,.2,3.6,.24);save(p,'img/pet.jpg')
 if 'ogp' in which:
     p=new(1200,630,100);p.evaluate("()=>{const f=__G.flock;f.list.length=84;f.cz=0;f.preset('heart');for(let i=0;i<150;i++)f.step(1/40);const l=f.last;l.x=-1.2;l.z=3.55;l.yaw=.5;l.st='';l.p.phase=1.2}");
     p.evaluate("()=>{const f=__G.flock,l=f.last;l.lst=2;l.tripd=true;l.vx=1.5;l.vz=-1;f.step(1/300);__G.draw()}");cam(p,-2.7,.35,13.2,1.0)

@@ -59,13 +59,14 @@ export class Flock{
     for(const c of this.list){const side=Math.abs((c.x-x)*-dz+(c.z-z)*dx);c.at=9;c.act='stand';c.rw=(c.x*dx+c.z*dz-f)/9+R()*.10+side*.03;c.rd=[dx+rr(-.25,.25),dz+rr(-.25,.25),pw*rr(.65,1.15)]}}
   tap(x,z){for(const c of this.list){const d=Math.hypot(c.x-x,c.z-z);c.hopw=d*.11+R()*.05;c.stare=R()<.6?rr(.6,2.8):0;c.see=rr(-.7,.7)}this.ev.fx('ring',{x,z});if(this.mode==='shape'&&this.done)return;}
   strokesTo(st){this.strokes=st;const o=S.along(st,this.list.length);this.shape(o.pts,o.tot>2?'flow':'wave',st)}
-  preset(k){const n=this.list.length;this.shape(S.FILL[k]?S.fill(k,n):S.lineShape(k,n),(S.FILL[k]||S.LINE[k]).perf,null);this.key=k}
-  shape(pts,perf,st){this.reset('shape');this.perf=perf;this.key='';const L=this.list,n=L.length,oz=this.oz=st?0:this.cz;let mx=0,mz=0;this.ph=0;
+  preset(k,w=0){const n=this.list.length;this.shape(S.FILL[k]?S.fill(k,n):S.lineShape(k,n),(S.FILL[k]||S.LINE[k]).perf,null,w);this.key=k}
+  shape(pts,perf,st,w=0){this.reset('shape');this.perf=perf;this.key='';const L=this.list,n=L.length,oz=this.oz=st?0:this.cz;let mx=0,mz=0;this.ph=0;
     const free=[...L];const jt=st?.13:.17;pts=pts.map(p=>[p[0]+rr(-jt,jt),p[1]+oz+rr(-jt,jt)]);const gx=pts.reduce((a,p)=>a+p[0],0)/n,gz=pts.reduce((a,p)=>a+p[1],0)/n;this.gx=gx;this.gz=gz;
     pts.sort((a,b)=>Math.hypot(b[0]-gx,b[1]-gz)-Math.hypot(a[0]-gx,a[1]-gz));
     for(const p of pts){mx=Math.max(mx,Math.abs(p[0]));mz=Math.max(mz,Math.abs(p[1]-oz));let bi=0,bd=1e9;for(let i=0;i<free.length;i++){const d=(free[i].x-p[0])**2+(free[i].z-p[1])**2;if(d<bd){bd=d;bi=i}}const c=free.splice(bi,1)[0];c.qx=p[0];c.qz=p[1]}
     const D=(c,x,z)=>(c.x-x)**2+(c.z-z)**2;for(let k=0;k<n*70;k++){const a=L[R()*n|0],b=L[R()*n|0];if(D(a,a.qx,a.qz)+D(b,b.qx,b.qz)>D(a,b.qx,b.qz)+D(b,a.qx,a.qz)+.01){[a.qx,b.qx]=[b.qx,a.qx];[a.qz,b.qz]=[b.qz,a.qz]}}
     this.ex=mx+.5;this.ez=mz+.5;
+    if(w){const cs=Math.cos(w),sn=Math.sin(w);for(const c of L){const u=c.qx,v=c.qz-oz;c.qx=u*cs+v*sn;c.qz=oz-u*sn+v*cs}const u=this.gx,v=this.gz-oz;this.gx=u*cs+v*sn;this.gz=oz-u*sn+v*cs}
     // さいごの1羽：まんなか寄りの穴を まかせる
     if(n>12){const c=[...L].sort((a,b)=>Math.hypot(a.qx-gx,a.qz-gz)-Math.hypot(b.qx-gx,b.qz-gz)),l=c[Math.floor(n*rr(.05,.4))];this.last=l;l.lst=0;const sd=R()<.5?-1:1;l.ox=sd*Math.min(this.bx*.9,this.ex+.5);l.oz=oz+Math.min(this.bz*.92,this.ez+.7)}
     for(const c of L){c.wrong=c!==this.last&&R()<.07?rr(.6,1.3):0;c.wa=R()*TAU}}

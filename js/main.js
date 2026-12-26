@@ -27,17 +27,24 @@ let quality=2;
 const fit=(hw,hd,p)=>Math.max(hw/(Math.tan(VF/2)*asp),hd*Math.sin(p)/Math.tan(VF/2)*1.12+hd*Math.cos(p)*.5);
 function bounds(){const k=Math.sqrt(Math.max(.45,num/100));if(asp<1){flock.bx=4.1*k;flock.bz=Math.min(6.6,3.6/asp)*k}else{flock.bz=4*k;flock.bx=Math.min(7.4,3.7*asp)*k}flock.cz=asp<1?-.2:.0}
 function goal(dt){const g={x:0,y:.25,z:flock.cz,d:0,p:.98,w:0,k:2.2};const m=flock.mode;
-  if(m==='shape'){g.p=1.2;const st=flock.strokes.length&&!flock.key;g.d=st?fit(Math.max(flock.bx+.4,flock.ex),Math.max(flock.bz,flock.ez),1.2):fit(Math.max(flock.ex+.25,2.6),flock.ez+(asp<1?.35:.95),g.p);
+  if(m==='shape'){g.p=1.2;const st=flock.strokes.length&&!flock.key;g.d=st?fitR(Math.max(flock.bx+.4,flock.ex),Math.max(flock.bz,flock.ez),1.2,camW):fit(Math.max(flock.ex+.25,2.6),flock.ez+(asp<1?.35:.95),g.p);
     if(flock.done&&!G){const t=flock.done;if(t>5.2&&t<11&&lastDone){const u=lastDone;g.x=u.x;g.z=u.z;g.y=.45;g.d=5.2;g.p=.42;g.w=.25*Math.sin(t*.5);g.k=1.5}}}
-  else{g.d=fit(flock.bx+.45,flock.bz+.2,g.p);
+  else{g.d=fitR(flock.bx+.45,flock.bz+.2,g.p,camW);
     if(m==='hold'){g.p=.52;g.d=Math.max(9.5,g.d*.72);g.x=flock.hx*.4;g.z=flock.hz*.45;g.y=.6;g.k=2}if(m==='spin')g.p=1.12;
     if(close){const c=close;g.x=c.x;g.z=c.z;g.y=.42*c.s+c.y*.5;g.d=(asp<1?4.3:3.5)*(.9+.25*c.s);g.p=.30;g.w=closeW+.14*Math.sin(closeT*.35);g.k=1.6}}
   if(!running)g.d*=H>W?1.3:1.75;if(Z<.98||Z>1.02){const q=cl((1-Z)/.7,0,1);g.d*=Z;g.x+=px;g.z+=pz;g.p=g.p*(1-q)+.34*q;g.k=9}
+  if(!close&&running){g.w+=camW;g.p=cl(g.p+camP,.2,1.46)}
   return g}
-let closeW=0;
+let closeW=0,camW=0,camP=0;
+const TAU=Math.PI*2,wrap=a=>((a+Math.PI)%TAU+TAU)%TAU-Math.PI;
+// 画面の 右u・手前v を 地面の x,z に
+const s2g=(u,v,w)=>[u*Math.cos(w)+v*Math.sin(w),-u*Math.sin(w)+v*Math.cos(w)];
+// 回しても はみ出さない距離
+const fitR=(hx,hz,p,w)=>{const c=Math.abs(Math.cos(w)),s=Math.abs(Math.sin(w));return Math.min(fit(c*hx+s*hz,s*hx+c*hz,p),fit(hx,hz,p)*1.16)};
+function normW(){const k=Math.round(camW/TAU)*TAU;camW-=k;view.w-=k}
 function camStep(dt){const g=goal(dt),k=G&&!G.pet&&G.kind!=='hold'?(g.k<5?5:g.k):g.k;for(const a of['x','y','z','p','w'])view[a]=damp(view[a],g[a],k,dt);view.d=Math.exp(damp(Math.log(view.d),Math.log(g.d),k,dt));
   const{x,y,z,d,p,w}=view,sh=(running?(H>W?.02:.055):(H>W?.165:.14))*d*Math.tan(VF/2)*2;
-  cam.position.set(x+Math.sin(w)*Math.cos(p)*d,y+Math.sin(p)*d,z+Math.cos(w)*Math.cos(p)*d);cam.lookAt(x,y,z);cam.translateY(-sh);cam.updateMatrixWorld();scene.fog.near=d*1.25+3;scene.fog.far=d*1.6+38;flock.camYaw=w}
+  cam.position.set(x+Math.sin(w)*Math.cos(p)*d,y+Math.sin(p)*d,z+Math.cos(w)*Math.cos(p)*d);cam.lookAt(x,y,z);cam.translateY(-sh);cam.updateMatrixWorld();world.look(w);scene.fog.near=d*1.25+3;scene.fog.far=d*1.6+38;flock.camYaw=w}
 function pickClose(){const c=flock.list.filter(c=>c.st===''&&Math.hypot(c.x,c.z)<flock.bz*.85);const cam1=(c,w,k)=>[c.x+Math.sin(w)*k,c.z+Math.cos(w)*k];let bs=1e9;close=flock.list[0];for(let i=0;i<24&&c.length;i++){const q=c[R()*c.length|0];let y=((q.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI,sc=Math.max(0,Math.abs(y)-.9)*3+R();y=cl(y,-.8,.8)+(R()<.5?-1:1)*(.3+R()*.55);for(const o of flock.list){if(o===q)continue;for(const k of[.7,1.4,2.2,3]){const[a,b]=cam1(q,y,k);if(Math.hypot(o.x-a,o.z-b)<.62)sc+=k<1?3:2}}if(sc<bs){bs=sc;close=q;closeW=y}}closeT=0}
 // 触っていないとき：近くで見る → ひとりでに何かする
 let autoT=0,autoK='',autoN=0;
@@ -52,11 +59,16 @@ function unhold(){const L=flock.list;flock.free();for(const c of L)if(c.ty>0||c.
 let G=null,P=new Map(),pinch=null,strokes=[],lastUp=-9,now=0;const ray=new T.Raycaster(),pl=new T.Plane(new T.Vector3(0,1,0),0),nd=new T.Vector2(),hit=new T.Vector3(),pv=new T.Vector3();
 const gnd=(x,y,h=0)=>{nd.set(x/W*2-1,1-y/H*2);ray.setFromCamera(nd,cam);pl.constant=-h;const r=ray.ray.intersectPlane(pl,hit);if(!r)return[0,0];return[cl(hit.x,-12,12),cl(hit.z,-14,12)]};
 function pick(x,y){let b=null,bd=1e9;for(const c of flock.list){pv.set(c.x,c.y+.42*c.s,c.z).project(cam);const sx=(pv.x+1)/2*W,sy=(1-pv.y)/2*H,d=cam.position.distanceTo(pv.set(c.x,c.y+.4,c.z)),r=.42*c.s/(d*Math.tan(VF/2))*H/2;const q=Math.hypot(x-sx,y-sy);if(q<r*1.1&&r>34&&d<bd){bd=d;b=c}}return b}
-function down(id,x,y){if(!running)return;snd.start();P.set(id,[x,y]);if(P.size===2){if(G&&G.kind==='trace')flock.free();else if(G&&G.kind==='hold')flock.free();G=null;const a=[...P.values()];pinch={d:Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),z:Z,m:[(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2],px,pz};return}if(P.size>2)return;
+function down(id,x,y){if(!running)return;snd.start();P.set(id,[x,y]);if(P.size===2){if(G&&G.kind==='trace')flock.free();else if(G&&G.kind==='hold')flock.free();G=null;const a=[...P.values()],m=[(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2];normW();pinch={d:Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),a:Math.atan2(a[1][1]-a[0][1],a[1][0]-a[0][0]),z:Z,m,px,pz,at:gnd(...m),x:view.x,zz:view.z,w:camW,p:camP,turn:false,tilt:false};auto=false;return}if(P.size>2)return;
   const c=pick(x,y),w=gnd(x,y);idle=0;auto=false;hideTip();G={id,x,y,cx:x,cy:y,t:now,w0:w,w,pts:[],kind:'',mx:0,hd:null,turn:0,om:0,pet:null};
   if(c&&view.d<8&&c.st===''){G.pet=c;G.kind='pet';c.vx=c.vz=0;c.act='stand';c.at=2;G.ph=0;return}
   close=null;if(now-lastUp<1.25&&strokes.length&&flock.mode==='shape'&&!flock.done){G.add=true}}
-function move(id,x,y){if(!P.has(id))return;P.set(id,[x,y]);if(pinch&&P.size===2){const a=[...P.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),m=[(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2],u=view.d*Math.tan(VF/2)*2/H;Z=cl(pinch.z*pinch.d/Math.max(20,d),.2,1.15);px=cl(pinch.px-(m[0]-pinch.m[0])*u,-6,6);pz=cl(pinch.pz-(m[1]-pinch.m[1])*u*1.4,-6,6);if(Z>.98){px=pz=0}close=null;idle=0;return}
+function move(id,x,y){if(!P.has(id))return;P.set(id,[x,y]);if(pinch&&P.size===2){const a=[...P.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),m=[(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2];
+    // ひろげる＝近く、ひねる＝まわす、2本そろえて上下＝高さ
+    Z=cl(pinch.z*pinch.d/Math.max(20,d),.2,1.15);const t=cl((pinch.z-Z)/pinch.z*1.7,0,1);px=cl(pinch.px+(pinch.at[0]-pinch.x-pinch.px)*t,-6,6);pz=cl(pinch.pz+(pinch.at[1]-pinch.zz-pinch.pz)*t,-6,6);if(Z>.98){px=pz=0}
+    const da=wrap(Math.atan2(a[1][1]-a[0][1],a[1][0]-a[0][0])-pinch.a);if(!pinch.turn&&Math.abs(da)>.14){pinch.turn=true;pinch.a+=da>0?.14:-.14}if(pinch.turn)camW=pinch.w+wrap(Math.atan2(a[1][1]-a[0][1],a[1][0]-a[0][0])-pinch.a)*1.3;
+    const dy=m[1]-pinch.m[1];if(!pinch.tilt&&Math.abs(dy)>22&&Math.abs(dy)>Math.abs(d-pinch.d)*.6){pinch.tilt=true;pinch.m[1]+=dy>0?22:-22}if(pinch.tilt)camP=cl(pinch.p+(m[1]-pinch.m[1])*.006,-.9,.55);
+    close=null;idle=0;return}
   if(!G||G.id!==id)return;G.mx=Math.max(G.mx,Math.hypot(x-G.x,y-G.y));const dx=x-G.cx,dy=y-G.cy,l=Math.hypot(dx,dy);
   if(l>3){const h=Math.atan2(dy,dx);if(G.hd!=null&&l>4){let q=h-G.hd;q=((q+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;if(Math.abs(q)<1.9)G.pts.push([now,q])}G.hd=h;G.cx=x;G.cy=y;G.lm=now}
   if(G.pet){const p=pv.set(G.pet.x,.5,G.pet.z).project(cam);G.pet.px=cl((x-(p.x+1)/2*W)/60,-1,1);if(G.mx>130&&Math.hypot(x-(p.x+1)/2*W,y-(1-p.y)/2*H)>120){G.pet=null;G.kind='';G.t=now;close=null;G.mx=20}return}}
@@ -78,21 +90,26 @@ function up(id,cancel){P.delete(id);if(pinch){if(P.size<2)pinch=null;if(P.size==
   const p=smooth(g.path);let l=0;for(let i=1;i<p.length;i++)l+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);if(l<(g.add?.4:1.4)){if(!g.add)flock.free();return}
   if(Math.hypot(p[0][0]-p.at(-1)[0],p[0][1]-p.at(-1)[1])<.9&&l>5)p.push(p[0]);strokes.push(p);lastUp=now;flock.strokesTo(strokes)}
 function smooth(p){for(let k=0;k<2;k++)p=p.map((q,i)=>i&&i<p.length-1?[(p[i-1][0]+q[0]*2+p[i+1][0])/4,(p[i-1][1]+q[1]*2+p[i+1][1])/4]:q);return p}
-cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}down(e.pointerId,e.clientX,e.clientY)});
-cv.addEventListener('pointermove',e=>{const L=e.getCoalescedEvents?e.getCoalescedEvents():[];if(L.length>1&&L.length<40)for(const q of L)move(e.pointerId,q.clientX,q.clientY);else move(e.pointerId,e.clientX,e.clientY)});
-cv.addEventListener('pointerup',e=>up(e.pointerId));cv.addEventListener('pointercancel',e=>up(e.pointerId,true));
+let rot=null;
+cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}if(e.button===2){rot=[e.clientX,e.clientY,camW,camP];close=null;idle=0;return}down(e.pointerId,e.clientX,e.clientY)});
+cv.addEventListener('pointermove',e=>{if(rot){camW=rot[2]+(e.clientX-rot[0])*.008;camP=cl(rot[3]+(e.clientY-rot[1])*.005,-.9,.55);idle=0;return}const L=e.getCoalescedEvents?e.getCoalescedEvents():[];if(L.length>1&&L.length<40)for(const q of L)move(e.pointerId,q.clientX,q.clientY);else move(e.pointerId,e.clientX,e.clientY)});
+cv.addEventListener('pointerup',e=>{if(rot){rot=null;normW();return}up(e.pointerId)});cv.addEventListener('pointercancel',e=>{rot=null;up(e.pointerId,true)});
 cv.addEventListener('wheel',e=>{e.preventDefault();Z=cl(Z*Math.exp(e.deltaY*.0012),.2,1.15);if(Z>.97){Z=1;px=pz=0}close=null;idle=0},{passive:false});
 for(const k of['touchstart','touchmove','gesturestart','contextmenu'])document.addEventListener(k,e=>{if(e.target===cv||k==='gesturestart'||k==='contextmenu')e.preventDefault()},{passive:false});
 // ---- ボタン ----
 let si=0,tipT;const tip=(s,ms=1500)=>{const t=$('tip');t.textContent=s;t.classList.add('on');clearTimeout(tipT);tipT=setTimeout(hideTip,ms)},hideTip=()=>$('tip').classList.remove('on');
-function nextShape(quiet){const k=ORDER[si++%ORDER.length];strokes=[];flock.strokes=[];close=null;Z=1;px=pz=0;flock.preset(k);if(!quiet)tip(NAME(k));return k}
+function nextShape(quiet){const k=ORDER[si++%ORDER.length];strokes=[];flock.strokes=[];close=null;Z=1;px=pz=0;flock.preset(k,camW);if(!quiet)tip(NAME(k));return k}
 const btn=(id,f)=>$(id).addEventListener('click',()=>{snd.start();snd.ev('pop');idle=0;auto=false;f()});
+$('down').addEventListener('click',()=>$('sheet').scrollBy({top:innerHeight*.8,behavior:'smooth'}));
+$('sheet').addEventListener('scroll',()=>$('down').classList.toggle('off',$('sheet').scrollTop>60),{passive:true});
 btn('bShape',()=>nextShape());btn('bMood',()=>{mood=(mood+1)%4;store.set('mood',mood);world.set(mood);tip(MOODS[mood].n)});
+const VIEWS=[['まえから',0,0],['ななめから',.75,-.3],['よこから',1.57,-.62],['うしろから',3.14,-.45],['まうえから',0,.55]];let vi=0;
+btn('bView',()=>{vi=(vi+1)%VIEWS.length;const[n,w,p]=VIEWS[vi];normW();camW=view.w+wrap(w-view.w);camP=p;Z=1;px=pz=0;close=null;tip(n)});
 btn('bNum',()=>{num=num===40?100:num===100?180:40;store.set('num',num);setNum(true);tip(num+'羽')});
 function setNum(sky){const d=num-flock.list.length;if(flock.mode!=='free')flock.free();bounds();if(d>0)flock.add(d,sky);else if(d<0)flock.remove(-d);$('nn').textContent=num}
 const sndUI=()=>{$('bSnd').setAttribute('aria-pressed',snd.on);$('bSnd').setAttribute('aria-label',snd.on?'音をけす':'音をだす')};$('bSnd').addEventListener('click',()=>{snd.start();snd.mute(!snd.on);store.set('snd',snd.on);sndUI()});snd.on=store.get('snd',true);sndUI();
-$('bHow').addEventListener('click',()=>{running=false;P.clear();G=null;document.body.classList.add('sheet');$('go').textContent='もどる';$('go').focus()});
-$('go').addEventListener('click',()=>{snd.start();snd.ev('pop');document.body.classList.remove('sheet');const first=!started;started=true;running=true;idle=0;if(first){flock.free();setTimeout(()=>tip('ゆびで なぞってみて',4200),900)}});let started=false;
+$('bHow').addEventListener('click',()=>{running=false;P.clear();G=null;document.body.classList.add('sheet');$('go').textContent='もどる';document.body.classList.add('again');$('sheet').scrollTop=0});
+$('go').addEventListener('click',()=>{snd.start();snd.ev('pop');document.body.classList.remove('sheet','again');const first=!started;started=true;running=true;idle=0;if(first){flock.free();setTimeout(()=>tip('ゆびで なぞってみて',4200),900)}});let started=false;
 document.addEventListener('visibilitychange',()=>{if(snd.x)document.hidden?snd.x.suspend():snd.x.resume();last=0});
 // ---- まわす ----
 let last=0,slow=0,fr=0,furK=K;
@@ -103,4 +120,4 @@ function loop(t){requestAnimationFrame(loop);const r=last?(t-last)/1000:.016;las
 addEventListener('resize',resize);world.set(mood,true);resize();flock.add(num);$('nn').textContent=num;view.d=fit(flock.bx+.45,flock.bz+.2,.98);view.p=.98;view.z=flock.cz;
 for(let i=0;i<20;i++)step(1/30);
 if(!TEST){flock.preset('heart');flock.keep=false;si=1;requestAnimationFrame(loop)}draw();$('load').remove();
-window.__G={U,flock,world,chicks,fx,snd,cam,view,step,draw,down,move,up,nextShape,setClose:c=>{close=c;closeT=0;closeW=c?cl(c.yaw,-.8,.8):0},get G(){return G},get close(){return close},set idle(v){idle=v},get idle(){return idle},setMood:i=>world.set(i,true),run(){running=started=true;document.body.classList.remove('sheet')},ren,scene,T};
+window.__G={U,flock,world,chicks,fx,snd,cam,view,step,draw,down,move,up,nextShape,setClose:c=>{close=c;closeT=0;closeW=c?cl(c.yaw,-.8,.8):0},get G(){return G},get close(){return close},get cam2(){return[camW,camP]},setCam:(w,p)=>{camW=w;camP=p},set idle(v){idle=v},get idle(){return idle},setMood:i=>world.set(i,true),run(){running=started=true;document.body.classList.remove('sheet')},ren,scene,T};
