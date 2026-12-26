@@ -8,7 +8,7 @@ export class Sound{
     const nb=this.nb=x.createBuffer(1,x.sampleRate*.6,x.sampleRate),a=nb.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;this.next=x.currentTime+.1;x.resume()}
   mute(o){this.on=o;if(this.x)this.out.gain.setTargetAtTime(o?.8:0,this.x.currentTime,.04)}
   tone(t,f,d,g,type='sine',f2,wet=.3,att=.004){const x=this.x,o=x.createOscillator(),a=x.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+att);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a);a.connect(this.out);if(wet){const w=x.createGain();w.gain.value=wet;a.connect(w);w.connect(this.wet)}o.start(t);o.stop(t+d+.02)}
-  noise(t,d,g,f,Q=1,f2){const x=this.x,s=x.createBufferSource(),b=x.createBiquadFilter(),a=x.createGain();s.buffer=this.nb;b.type='bandpass';b.Q.value=Q;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+d);a.gain.setValueAtTime(g,t);a.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(b);b.connect(a);a.connect(this.out);s.start(t,Math.random()*.1);s.stop(t+d)}
+  noise(t,d,g,f,Q=1,f2,att=.004){const x=this.x,s=x.createBufferSource(),b=x.createBiquadFilter(),a=x.createGain();s.buffer=this.nb;b.type='bandpass';b.Q.value=Q;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+d);a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+att);a.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(b);b.connect(a);a.connect(this.out);s.start(t,Math.random()*.1);s.stop(t+d)}
   // 「ぴ・よ」：上がって、すとんと下がる
   piyo(t,pit,g=.05){const n=PEN[Math.floor(pit*7)%7],f=F(98+n),x=this.x,o=x.createOscillator(),o2=x.createOscillator(),a=x.createGain(),a2=x.createGain();o.type='sine';o2.type='triangle';
     for(const[q,k]of[[o,1],[o2,2]]){q.frequency.setValueAtTime(f*.78*k,t);q.frequency.exponentialRampToValueAtTime(f*1.12*k,t+.055);q.frequency.setValueAtTime(f*1.04*k,t+.085);q.frequency.exponentialRampToValueAtTime(f*1.18*k,t+.115);q.frequency.exponentialRampToValueAtTime(f*.70*k,t+.235)}
@@ -24,12 +24,12 @@ export class Sound{
   ev(k,c,l){if(!this.x||!this.on)return;const t=this.x.currentTime+.005;
     if(k==='piyo'){if(this.q.length<14&&(c.an!=='sheep'||this.lim('mee',.07)))this.q.push([c.pit,l,c.an])}
     else if(k==='pote'){this.lim('p',.05)&&(this.tone(t,230,.13,.13,'sine',95,.1),this.noise(t,.05,.04,900))}
-    else if(k==='pofu'){this.lim('f',.05)&&(this.noise(t,.16,.10,520,.7,200),this.tone(t,170,.12,.08,'sine',80,0))}
+    else if(k==='pofu'){this.lim('f',.05)&&(this.noise(t,.18,.04,420,.7,200,.03),this.tone(t,170,.14,.035,'sine',90,0,.02))}
     else if(k==='step'){this.lim('s',.03)&&this.tone(t,330+Math.random()*120,.05,.03,'sine',200,0)}
-    else if(k==='whoosh')this.noise(t,.55,.20,350,.8,1900)
+    else if(k==='whoosh')this.noise(t,.7,.055,320,.6,850,.22)
     else if(k==='dizzy'){for(let i=0;i<9;i++)this.tone(t+i*.09,F(88-i*1.7+(i&1?2:0)),.12,.035,'triangle',0,.5)}
     else if(k==='tap')this.tone(t,F(84),.18,.09,'sine',F(91),.4)
-    else if(k==='done'){const g=CH[this.bar||0];for(let i=0;i<8;i++)this.tone(t+.30+i*.055,F(72+[0,4,7,12,16,19,24,28][i]),.7,.055,'triangle',0,.6);const W=this.who||['chick'];for(let i=0;i<9;i++){const an=W[i%W.length];if(an!=='sheep'||i<5)this.voice(an,t+.34+Math.random()*(an==='sheep'?.3:.10),Math.random(),.028)}}
+    else if(k==='done'){const g=CH[this.bar||0];[0,4,7,12,16].forEach((n,i)=>this.tone(t+.35+i*.17,F(72+n),1.5,.024,'sine',0,.55,.035));const W=this.who||['chick'];for(let i=0;i<3;i++)this.voice(W[i%W.length],t+.75+i*.42+Math.random()*.1,Math.random(),.02)}
     else if(k==='pop')this.tone(t,F(76),.09,.08,'sine',F(88),.3)}
   lim(k,d){const n=this.x.currentTime;this.lm=this.lm||{};if(n-(this.lm[k]||0)<d)return false;this.lm[k]=n;return true}
   tick(s){if(!this.x||!this.on||this.x.state!=='running')return;const st=60/this.bpm/4;if(this.next<this.x.currentTime-.2)this.next=this.x.currentTime+.05;
