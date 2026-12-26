@@ -37,6 +37,20 @@ if 'who' in which:
         p.evaluate("([y,z,d])=>{const G=__G,c=G.cam;c.position.set(0,y+.25,z+d);c.lookAt(0,y,z);c.updateMatrixWorld();for(const a in G.rend)if(a!=='chick')for(let i=0;i<24;i++)G.rend[a].draw(G.flock.list.filter(c=>c.an===a),c.position,56,.08);G.draw()}",[cy,{'chick':.1,'sheep':.45,'panda':.1}[k],{'chick':1.25,'sheep':1.3,'panda':1.75}[k]]);save(p,f'img/a-{k}.jpg',128,128,88)
     p=op(400,400,'who=mix');p.evaluate(HIDE);solo(p,[['chick',0,.62,.05,'stand',.86],['sheep',-.62,.05,.30,'stand',1.25],['panda',.60,.0,-.22,'sit',1.3]]);cam(p,0,0,2.75,.16);save(p,'img/a-mix.jpg',128,128,88)
 if 'ogp' in which:
-    p=new(1200,630,60,'mix');p.evaluate("()=>{const f=__G.flock;let k=0;f.list.forEach((c,i)=>{const row=Math.floor(i/12),u=(i%12)-5.5;c.x=u*.98+(row&1?.45:0)+(c.seed-.5)*.25;c.z=2.0-row*1.05+(c.pit-.5)*.3;c.y=0;c.yaw=-c.x*.05+(c.seed-.5)*1.5;c.st='';c.act=c.an==='panda'?(c.seed<.5?'peck':'sit'):c.an==='sheep'&&c.seed<.2?'sit':'stand';c.at=99;c.wait=0;c.stare=c.seed<.72&&c.act!=='peck'?9:0;c.see=(c.pit-.5)*.5});for(let i=0;i<20;i++)f.step(1/40);for(const c of f.list){c.p.blink=0;if(c.pit<.14&&c.an!=='panda'){c.y=.35;c.doing='hop';c.p.wing=1}}f.list.at(-1).s*=1}");cam(p,0,-.4,9.4,.36)
-    p.evaluate("()=>{const d=document.createElement('div');d.innerHTML='<div style=\"position:fixed;z-index:9;left:0;right:0;text-align:center;top:26px;font-weight:900;font-size:92px;line-height:1.2;color:#4b3429;-webkit-text-stroke:20px #fffaf0;paint-order:stroke fill\">みんな、そろわない。</div>';document.body.append(d)}");p.wait_for_timeout(500);save(p,'ogp.jpg',1200,630,88)
+    p=new(1200,630,44,'mix')
+    p.evaluate("""()=>{const f=__G.flock;let n=7;const R=()=>(n=(n*16807)%2147483647)/2147483647;
+      const placed=[];const spot=()=>{for(let t=0;t<600;t++){const x=(R()-.5)*11,z=-2.6+R()*5.0,d=t<400?1.02:.8;if(placed.every(q=>Math.hypot(q[0]-x,q[1]-z)>d)){placed.push([x,z]);return[x,z]}}return[(R()-.5)*11,-2.6+R()*4.8]};
+      // パンダは ひとりずつ ちがう しぐさ
+      const PD=[['back',0],['peck',0],['walk',0],['sleep',0],['flap',.3],['trip',0],['roll',.12],['stand',0],['pile',0],['dizzy',0],['air',.55],['look',0],['walk',0],['sleep',0],['flap',0]];
+      const SH=['walk','stand','sit','back','look','hop','walk','sleep','stand','peck'],CK=['walk','look','hop','stand','flap','sit','walk','sleep','peck','stand'];
+      const lead={panda:[[-3.1,1.55,'back',.7],[2.55,1.85,'walk',-.45],[.45,.75,'peck',.25],[-1.7,.35,'stand',.6],[3.6,.5,'flap',-.3],[-4.3,.2,'dizzy',.5]],chick:[[-.7,2.0,'look',.15],[4.6,1.5,'hop',-1.1]],sheep:[[-1.75,1.5,'walk',1.9],[1.35,1.6,'back',-.8]]};
+      for(const k in lead)for(const q of lead[k])placed.push([q[0],q[1]]);
+      const cnt={panda:0,sheep:0,chick:0};
+      for(const c of f.list){const i=cnt[c.an]++,L=lead[c.an][i];let d,y=0,x,z;
+        let ly=null;if(L){[x,z,d,ly]=L;if(d==='flap')y=.3;if(d==='hop')y=.4}else{[x,z]=spot();if(c.an==='panda'){[d,y]=PD[i%PD.length]}else{d=(c.an==='sheep'?SH:CK)[i%10];if(d==='hop')y=.35}}
+        c.x=x;c.z=z;c.y=y;c.yaw=ly!=null?ly:(R()-.5)*(c.an==='panda'?2.6:4.4);c.st='';c.act=d==='sleep'?'sleep':'stand';c.at=99;c.wait=0;c.stare=0;c._d=d;c._y=y}
+      const hold=()=>{for(const c of f.list){c.doing=c._d;c.y=c._y;c.p.blink=0;c.p.wing=c._d==='hop'||c._d==='flap'?1:c.p.wing;if(c._d==='roll'){c.p.tum=.9}if(c._d==='walk'){c.p.phase=c.seed*6}}};
+      const o=f.list.map(c=>[c.x,c.z,c.yaw]);for(let i=0;i<30;i++){f.step(1/40);f.list.forEach((c,i)=>{[c.x,c.z,c.yaw]=o[i];c.vx=c.vz=0})}hold();window.__hold=hold}""")
+    cam(p,0,-.15,9.3,.42)
+    p.evaluate("""()=>{const d=document.createElement('div');d.innerHTML='<div style="position:fixed;z-index:9;left:0;right:0;text-align:center;top:22px;font-weight:900;font-size:104px;line-height:1.2;color:#4b3429;-webkit-text-stroke:20px #fffaf0;paint-order:stroke fill">ぴよひつじパンダ</div>';document.body.append(d)}""");p.wait_for_timeout(500);save(p,'ogp.jpg',1200,630,88)
     im=Image.open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'img/a-mix.jpg'));p=op(512,512,'who=mix');p.evaluate(HIDE);solo(p,[['chick',0,.62,.05,'stand',.86],['sheep',-.62,.05,.30,'stand',1.25],['panda',.60,.0,-.22,'sit',1.3]]);cam(p,0,0,2.75,.16);save(p,'icon.png',256,256)
