@@ -9,4 +9,4 @@
 - tools/page.py が index.html を、tools/shots.py が説明の絵・ogp.jpg・icon.png を作る
 - 書体 Zen Maru Gothic（SIL OFL 1.1、font/OFL.txt）、three.js（MIT）
 
-1羽ずつ 性格（のんびり・せっかち・くいしんぼ・ねぼすけ・やんちゃ など）、大きさ、体つき、色ともよう、向きやしぐさが ちがいます。
+1羽ずつ 性格（のんびり・せっかち・くいしんぼ・ねぼすけ・やんちゃ など）、大きさ、体つき、色あい（黄色〜クリーム色）、向きやしぐさが ちがいます。

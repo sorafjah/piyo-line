@@ -3,9 +3,8 @@ import * as T from 'three';
 import * as S from './shapes.js';
 const R=Math.random,rr=(a,b)=>a+R()*(b-a),cl=(x,a,b)=>x<a?a:x>b?b:x,PI=Math.PI,TAU=PI*2;
 const ang=d=>{d=(d+PI)%TAU;return d<0?d+PI:d-PI},damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));
-const YEL=['#ffd23c','#ffd23c','#ffda55','#ffe680','#ffe06a','#ffc21f','#ffb52e','#ffeb9c','#ffcf2e'];
-// 色, もよう（0なし 1しましま 2ぶち 3ぼうし頭）
-const RARE=[['#fffaf0',0],['#d49a55',1],['#6e5a52',0],['#ffd23c',1],['#f2a03c',3],['#fff2cf',2],['#c98d4e',1],['#ffe680',3],['#57484a',3]];
+// 色は 黄色〜クリーム色の中で すこしだけ ちがう
+const YEL=['#ffd23c','#ffd23c','#ffd848','#ffda55','#ffdf62','#ffcf2e','#ffcc38'],PALE=['#ffe478','#ffea92'];
 // しぐさの出やすさ [立つ,すわる,きょろきょろ,つつく,うとうと,ぱたぱた,毛づくろい,ちょっと出かける]
 const POSES=['stand','sit','look','peck','doze','flap','preen','stroll'];
 const KINDS=[
@@ -21,11 +20,11 @@ export class Flock{
   constructor(ev){this.ev=ev;this.list=[];this.mode='free';this.t=0;this.bx=4;this.bz=5;this.cz=0;this.strokes=[];this.fid=0;this.id=0;this.moving=0;this.camYaw=0;this.cx=0}
   add(n,sky){for(let i=0;i<n;i++){const id=this.id++,a=R()*TAU,r=Math.sqrt(R());
     // 1羽ずつ：性格・体つき・色・もよう・かざり
-    const k=KINDS[id<KINDS.length?(id*3)%KINDS.length:R()*KINDS.length|0],rare=id%9===4,rv=rare?RARE[(id/9|0)%RARE.length]:null;
-    const c=new T.Color(rv?rv[0]:YEL[R()*YEL.length|0]);c.offsetHSL(rr(-.012,.012),0,rr(-.03,.03));
+    const k=KINDS[id<KINDS.length?(id*3)%KINDS.length:R()*KINDS.length|0],rare=id%9===4;
+    const c=new T.Color(rare?PALE[R()*PALE.length|0]:YEL[R()*YEL.length|0]);c.offsetHSL(rr(-.006,.006),0,rr(-.012,.012));
     const sz=id%11===3?rr(.66,.76):id%19===8?rr(1.22,1.36):rr(.82,1.12);
     this.list.push({id,x:Math.cos(a)*r*this.bx*.85,z:this.cz+Math.sin(a)*r*this.bz*.85,y:sky?rr(5,11):0,vx:0,vz:0,vy:0,yaw:rr(-PI,PI),s:sz,col:c,col2:c.clone().multiply(new T.Color(1,.91,.70)),
-      kind:k,fat:rr(.86,1.2),hs:(sz<.8?1.12:1)*rr(.9,1.12),mark:rv?rv[1]:(R()<.07?2:0),seed:R(),tuft:R()<.34?rr(.6,1.5):0,hat:id%37===11?1:id%41===23?2:0,
+      kind:k,fat:rr(.86,1.2),hs:(sz<.8?1.12:1)*rr(.9,1.12),mark:0,seed:R(),tuft:R()<.34?rr(.6,1.5):0,hat:id%37===11?1:id%41===23?2:0,
       home:0,homeT:0,yo:rr(-1.2,1.2),pose2:'stand',poseT:rr(0,3),goff:0,lat:0,dist:0,see:0,
       sp:k.sp*rr(.85,1.15),lag:Math.pow(R(),1.6)*k.lag,kl:Math.min(1,Math.pow(R(),3)*k.kl),dz:k.dz>.5?1:R()*.25,pit:R(),st:sky?'air':'',tt:0,dd:R()*9,px:0,pet:0,stare:0,act:'stand',at:rr(.2,3),tx:0,tz:0,ty:0,go:0,face:null,wait:0,tax:1,taz:0,fur:0,arr:false,blk:rr(0,5),chirp:0,sj:-1,
       p:{pitch:0,roll:0,tum:0,sq:0,sqv:0,hy:0,hp:0,ht:0,tuck:0,wing:0,leg:0,phase:R()*9,eye:0,open:0,peck:0,bob:0,lie:0,keep:1,blink:0},ghy:0,ghp:0,ght:0,gt:0,gw:0,gpk:0,geye:0})}
