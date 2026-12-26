@@ -23,6 +23,9 @@ function wing(){const g=new T.SphereGeometry(1,12,9),p=g.attributes.position;for
 function ball(seg,r,sx,sy,sz){const g=new T.IcosahedronGeometry(r,seg);g.scale(sx,sy,sz);
   const p=g.attributes.position,n=g.attributes.normal;for(let i=0;i<p.count;i++){const v=new T.Vector3(p.getX(i)/sx/sx,p.getY(i)/sy/sy,p.getZ(i)/sz/sz).normalize();n.setXYZ(i,v.x,v.y,v.z)}return g}
 
+export const FUR=`float h3(vec3 p){p=fract(p*.3183099+vec3(.1,.27,.43));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+void fc(vec3 q,vec3 o,inout float b){vec3 k=floor(q+o);vec3 j=vec3(h3(k),h3(k+7.1),h3(k+13.7));float d=length(q-k-.2-.6*j);b=max(b,(.55+.45*h3(k+3.3))*(1.-d*1.15));}
+float fl(vec3 q){float b=0.;fc(q,vec3(-.5,-.5,-.5),b);fc(q,vec3(-.5,-.5,.5),b);fc(q,vec3(-.5,.5,-.5),b);fc(q,vec3(-.5,.5,.5),b);fc(q,vec3(.5,-.5,-.5),b);fc(q,vec3(.5,-.5,.5),b);fc(q,vec3(.5,.5,-.5),b);fc(q,vec3(.5,.5,.5),b);return b;}`;
 export const U={rim:{value:new T.Color('#fff3c0')},rimA:{value:.55},t:{value:0},glow:{value:.2}};
 function fluff(head,shell){const m=new T.MeshLambertMaterial({color:'#fff'});
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uRim:U.rim,uRimA:U.rimA,uT:U.t,uGlow:U.glow});
@@ -31,9 +34,7 @@ attribute vec2 aH;attribute vec2 aM;varying vec2 vM;varying vec3 vD;varying floa
 ${shell?`vH=aH.x;float ln=.046*aH.y;${head?'{vec3 a=vec3(abs(vD.x),vD.yz);ln*=mix(.12,1.,smoothstep(.16,.42,length(a-vec3(.612,.07,.787))))*mix(.25,1.,smoothstep(.16,.5,length(a-vec3(0.,-.09,1.))));}':''}transformed+=normal*ln*vH+vec3(0.,-.34,-.12)*ln*vH*vH;transformed+=vec3(sin(uT*2.1+position.y*9.),0.,cos(uT*1.7+position.x*8.))*.05*ln*vH;`:''}`);
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
 varying vec2 vM;varying vec3 vD;varying float vH;varying float vK;uniform vec3 uRim;uniform float uRimA;uniform float uGlow;
-float h3(vec3 p){p=fract(p*.3183099+vec3(.1,.27,.43));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
-void fc(vec3 q,vec3 o,inout float b){vec3 k=floor(q+o);vec3 j=vec3(h3(k),h3(k+7.1),h3(k+13.7));float d=length(q-k-.2-.6*j);b=max(b,(.55+.45*h3(k+3.3))*(1.-d*1.15));}
-float fl(vec3 q){float b=0.;fc(q,vec3(-.5,-.5,-.5),b);fc(q,vec3(-.5,-.5,.5),b);fc(q,vec3(-.5,.5,-.5),b);fc(q,vec3(-.5,.5,.5),b);fc(q,vec3(.5,-.5,-.5),b);fc(q,vec3(.5,-.5,.5),b);fc(q,vec3(.5,.5,-.5),b);fc(q,vec3(.5,.5,.5),b);return b;}`)
+${FUR}`)
     .replace('#include <color_fragment>',`#include <color_fragment>
 vec3 D=normalize(vD);float fu=1.;
 ${shell?`fu=fl(D*${head?'19.':'22.'});if(fu<vH*.70+.05)discard;`:''}
@@ -72,7 +73,7 @@ export class Chicks{
   // c: x y z yaw s, p:{pitch,roll,tum,sq,hy,hp,ht,tuck,wing,flap,leg,phase,eye,open,peck}
   draw(list,cam,furK){const n=list.length,ec=[0,0,0,0];
     // 近い子だけ ふわふわの毛をはやす
-    const near=this.near;near.length=0;for(let i=0;i<n;i++){const c=list[i],dx=c.x-cam.x,dy=c.y+.4-cam.y,dz=c.z-cam.z;c.cd=Math.sqrt(dx*dx+dy*dy+dz*dz);near.push(c)}
+    const near=this.near;near.length=0;for(let i=0;i<n;i++){const c=list[i],dx=c.x-cam.x,dy=c.y+.4-cam.y,dz=c.z-cam.z;c.cd=Math.sqrt(dx*dx+dy*dy+dz*dz)+(c.vis===false?60:0);near.push(c)}
     near.sort((a,b)=>a.cd-b.cd);const kn=Math.min(furK,n),far=kn<n?near[kn].cd:1e9;for(let i=0;i<n;i++)near[i].fur=0;for(let i=0;i<kn;i++)near[i].fur=Math.min(1,Math.max(0,(far-near[i].cd)*1.6))*Math.min(1,Math.max(0,(11-near[i].cd)/2.5));
     let si=0,tn=0;const hn=[0,0];
     for(let i=0;i<n;i++){const c=list[i],p=c.p,s=c.s,tk=p.tuck,low=.12*tk;
